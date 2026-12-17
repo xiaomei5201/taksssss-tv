@@ -351,7 +351,27 @@ jobs:
 
           MSG="$MSG\n\n检查时间：$(date '+%Y-%m-%d %H:%M:%S')"
 
+          RESPONSE=$(curl -fsS -X POST \
+            "https://qyapi.weixin.qq.com/cgi-bin/message/send?access_token=$TOKEN" \
+            -H "Content-Type: application/json" \
+            -d "$(jq -n \
+              --arg touser "$WECOM_TOUID" \
+              --arg agentid "$WECOM_AGENT_ID" \
+              --arg content "$(printf '%b' "$MSG")" \
+              '{
+                touser: $touser,
+                msgtype: "text",
+                agentid: $agentid,
+                text: {content: $content},
+                safe: 0
+              }')")
 
+          echo "$RESPONSE" | jq .
+
+          if [ "$(echo "$RESPONSE" | jq -r '.errcode // -1')" != "0" ]; then
+            echo "企业微信消息发送失败"
+            exit 1
+          fi
 
           echo "$TODAY" > "$LOCK_FILE"
 
